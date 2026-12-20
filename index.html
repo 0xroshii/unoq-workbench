@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNO Q Workbench</title>
+<meta name="claude:search" content="A browser game for learning the Arduino UNO Q, a board with a Linux processor and a microcontroller. You take seven jobs at a workbench: sort tasks between the two chips, blink active-low LEDs, pick safe 3.3 V pins, choose power inputs, wire Bridge calls between Python and a sketch, paint the 8 by 13 LED matrix and ship an App Lab app. A navy UNO Q board traced from photos sits on a plywood bench, and flips to show its back. Electronics tutorial, quiz and puzzle game.">
+
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6c994,#1e1711);--bg2:light-dark(#f3e1bb,#2a2119);--paper:light-dark(#fffaf0,#2f261d);--ink:light-dark(#24190f,#f4e8d2);--muted:light-dark(#6a5439,#bfa98a);--line:light-dark(#cfae75,#4b3b2b);--teal:#0d5c63;--teal2:#127a83;--mint:#7fe3ea;--red:#e0372c;--okbg:light-dark(#d9f3f1,#173d40);--badbg:light-dark(#fde0dc,#4a1d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:'Chakra Petch','IBM Plex Sans',sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px;color:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{background:var(--teal);color:#fff;padding:12px max(16px,4vw);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(28px,4vw,40px)}
+header h1 small{display:block;font:400 15px 'IBM Plex Sans',sans-serif;opacity:.85;margin-top:4px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.stat{display:grid;line-height:1.15}.stat b{font-size:20px}.stat small{opacity:.8}
+.stats button{background:rgba(255,255,255,.14);color:#fff;min-height:40px}
+main{max-width:1240px;margin:0 auto;padding:18px max(16px,2vw) 28px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}main.pinmode .bw{position:sticky;top:0;z-index:2;padding:8px}main.pinmode #cap,main.pinmode .note{display:none}}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);padding:6px 10px;max-width:100%}
+label.alt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:15px;color:var(--muted)}
+.bw{background:var(--bg2);border-radius:22px;padding:12px;border:2px solid var(--line)}
+.bw svg{width:100%;height:auto;display:block}
+#cap{margin:8px 4px 2px;min-height:52px}
+.flip{display:flex;gap:6px;margin:0 0 8px}
+.flip button{background:transparent;border:2px solid var(--line);font-weight:600;min-height:40px;padding:6px 18px}
+.flip button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+#cap b{display:block}
+.note{font-size:13px;color:var(--muted);margin:4px}
+#panel{background:var(--paper);border:2px solid var(--line);border-radius:22px;padding:clamp(16px,2.4vw,24px);min-height:420px}
+#panel h2{font-size:clamp(30px,3.6vw,40px);margin-bottom:8px}
+#panel p{margin:8px 0}
+.step{font-size:14px;color:var(--muted);font-weight:600;margin:0 0 6px}
+.task{font-size:24px;margin:2px 0 12px;line-height:1.2}
+.btn{background:var(--teal);color:#fff;font-weight:600}
+.btn:hover:not(:disabled){background:var(--teal2)}
+.ghost{background:transparent;border:2px solid var(--line);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.opts{display:grid;gap:10px;margin-top:10px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.opt{background:var(--bg2);border:2px solid var(--line);text-align:left;font-weight:600}
+.opt:hover:not(:disabled){border-color:var(--teal2)}
+.opt.big{display:grid;gap:2px;padding:16px;min-height:96px}
+.opt.big b{font:700 26px/1 'Chakra Petch',sans-serif;color:var(--teal2)}
+.opt.big span{font-weight:400;color:var(--muted)}
+.opt.ok{background:var(--okbg);border-color:var(--teal2)}.opt.bad{background:var(--badbg);border-color:var(--red)}
+.fb{border-radius:14px;padding:10px 14px;margin:12px 0 0}
+.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.fb b{display:block}
+.file{font:500 13px 'IBM Plex Mono',monospace;color:var(--muted);margin:12px 0 4px}
+pre.code{background:#102a2e;color:#dff3ef;border-radius:14px;padding:12px 14px;margin:0;font:500 14px/1.7 'IBM Plex Mono',monospace;overflow-x:auto}
+.blank{background:var(--mint);color:#062b2e;font:600 14px 'IBM Plex Mono',monospace;min-height:30px;padding:1px 10px;border-radius:8px;margin:2px 0}
+.blank:hover{background:#fff}
+.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:14px}
+.job{display:grid;gap:4px;text-align:left;background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:14px}
+.job:hover{border-color:var(--teal2)}
+.job .no{font-size:13px;color:var(--muted);font-weight:600}
+.job b{font:700 21px/1.1 'Chakra Petch',sans-serif}
+.job span{font-size:15px}
+.st{color:var(--teal2);font-size:20px;letter-spacing:3px}
+.stars{font-size:40px;letter-spacing:6px;color:var(--teal2)}
+.learn{padding-left:20px}.learn li{margin:6px 0}
+.swatch{display:inline-block;width:28px;height:28px;border-radius:50%;vertical-align:middle;border:2px solid var(--line);margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;background:#0a454b;padding:10px;border-radius:14px;touch-action:none;user-select:none;margin-top:10px}
+.cell{aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:#123a40;border:2px solid transparent}
+.cell.gh{border-color:rgba(127,227,234,.6)}
+.cell.on{background:#5fb4ff}
+.seq{display:grid;gap:8px;margin-top:10px}
+.seq button{text-align:left}
+.done-list{padding-left:22px;margin:8px 0}
+footer{max-width:1240px;margin:0 auto;padding:0 max(16px,2vw) 24px;font-size:14px;color:var(--muted)}
+footer a{color:inherit}
+/* board */
+.pd{fill:#0c0c0d;stroke:#c9a24f;stroke-width:3}
+.pl{fill:var(--ink);font:600 17px 'IBM Plex Sans',sans-serif}
+.silk{fill:#e8eef7;font:600 15px 'IBM Plex Sans',sans-serif}
+.chip{fill:#e8eef7;font:700 19px 'IBM Plex Sans',sans-serif}
+.chip.sm{font-size:14px;font-weight:600;opacity:.85}
+.mo{fill:#8090a8;opacity:.55}.mo.on{fill:#7cc8ff;opacity:1;stroke:#d6eeff;stroke-width:2}
+.pin,.part{cursor:pointer}
+.pin:hover .pd,.pin:focus .pd{fill:#fff}
+.pin.good .pd{fill:var(--mint);stroke:#fff;stroke-width:4}
+.pin.bad .pd{fill:var(--red)}
+.pin.good .q{stroke:var(--mint);stroke-width:7}.pin.bad .q{stroke:var(--red);stroke-width:7}
+.part.hot .hl{stroke:var(--mint);stroke-width:7}
+.smoke circle{fill:#a5abb1;animation:puff 1.7s ease-out forwards}
+.smoke circle:nth-child(2){animation-delay:.2s}.smoke circle:nth-child(3){animation-delay:.4s}
+@keyframes puff{from{opacity:.9;transform:translateY(0) scale(.6)}to{opacity:0;transform:translateY(-70px) scale(1.8)}}
+@media(prefers-reduced-motion:reduce){.smoke circle{animation:none;opacity:.7}}
+</style>
+<style>
+
+body{font-family:"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{touch-action:manipulation;transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s}
+button:focus-visible,summary:focus-visible{outline:3px solid #22b7ed;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}}
+
+:root{--bg:light-dark(#edf3f6,#091722);--bg2:light-dark(#f0f6fa,#192d3c);--paper:light-dark(#fff,#112331);--line:light-dark(#cfdee7,#304555);--ink:light-dark(#102c40,#eef6fa);--muted:light-dark(#52697c,#b1c5d1);--teal:#006c68;--teal2:light-dark(#006e6b,#75ebdb);--mint:#62ffcf}
+header{background:#092436;padding:14px max(calc((100% - 1190px)/2),20px);border-bottom:3px solid #28c3ac}header h1{font:700 25px/1.15 "Segoe UI";letter-spacing:-.04em}header h1 svg{float:left;width:44px;margin-right:12px}header h1 small{font:600 12px "Segoe UI";letter-spacing:.09em;text-transform:uppercase;color:#95ede1;margin-top:1px}.stat b{font-size:17px}.stats button{border:1px solid #507384;background:transparent}.stats button:hover{background:#24475a}
+main{gap:24px;padding-block:22px}.bw{padding:14px;background-color:var(--paper);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:15px 15px}
+.bw,#panel{border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px #05213906}#panel{padding:20px;min-height:auto}#panel:has(.jobs){background:transparent;border:none;padding:4px 0;box-shadow:none}#panel h2{font:700 28px/1.15 "Segoe UI";letter-spacing:-.04em}#panel:has(.jobs)>p{font-size:15px;color:var(--muted)}
+#board svg{max-height:56vh;filter:drop-shadow(0 5px 5px #03233820)}.pl{font:700 19px Consolas}.chip{font-family:"Segoe UI"}.part:hover .hl,.part:focus-visible .hl{stroke:#76f8e9;stroke-width:5}.mo.on{filter:drop-shadow(0 0 7px #82d6ff)}
+.flip{align-items:center}.flip:after{content:"BOARD VIEW";margin-left:auto;font:700 12px Consolas;letter-spacing:.1em;color:var(--muted)}.flip button,.opt,.ghost{border:1px solid var(--line);background-color:var(--paper)}.opt.big{background:var(--bg2)}.opt.big:hover{background:var(--okbg);border-color:var(--teal2)}.opt.big b{font-family:"Segoe UI"}button,select{border-radius:7px}#cap{background:var(--bg2);padding:12px 16px;margin:8px 0;font-size:15px;border-left:3px solid #18b5a2;border-radius:5px}#cap b{color:var(--teal2)}.note{background:var(--paper)}
+.jobs{grid-template-columns:1fr;gap:8px}.job{grid-template-columns:40px 1fr auto;column-gap:12px;row-gap:2px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:11px 14px}.job .no{grid-row:1/3;background:var(--okbg);color:var(--teal2);border-radius:6px;padding:8px 0;text-align:center;font:700 16px Consolas}.job b{font:700 18px/1.2 "Segoe UI";letter-spacing:-.02em}.job span:nth-child(3){grid-column:2;font-size:14px;line-height:1.35;color:var(--muted)}.job .st{grid-column:3;grid-row:1/3;font-size:17px;letter-spacing:1px}.job:hover{transform:translateX(3px);box-shadow:0 3px 10px #123c5210}.task{font:650 23px/1.3 "Segoe UI"}.step{color:var(--teal2)}
+@media(max-width:860px){main{gap:12px;padding:12px}#board svg{max-height:42vh}.job{padding:10px;gap:3px 8px}.job span:nth-child(3){grid-column:2/4}.job .st{grid-row:1}.note{display:none}.bw{padding:10px}header{padding:10px 14px}header h1{font-size:22px}.stats{flex:1 1 auto;justify-content:space-between}#main:not(.pinmode):has(.jobs) #panel{grid-row:1}.job b{font-size:17px}.flip:after{font-size:11px}}
+
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+</head>
+<body>
+<header>
+  <h1><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" fill="#6af0d2" rx="9"/><g fill="#09334b"><circle cx="14" cy="8" r="2.4"/><circle cx="20" cy="8" r="2.4"/><circle cx="26" cy="8" r="2.4"/><circle cx="8" cy="14" r="2.4"/><circle cx="32" cy="14" r="2.4"/><circle cx="8" cy="20" r="2.4"/><circle cx="32" cy="20" r="2.4"/><circle cx="8" cy="26" r="2.4"/><circle cx="26" cy="26" r="2.4"/><circle cx="32" cy="26" r="2.4"/><circle cx="14" cy="32" r="2.4"/><circle cx="20" cy="32" r="2.4"/><circle cx="26" cy="32" r="2.4"/><circle cx="32" cy="32" r="2.4"/></g></svg>UNO Q Workbench<small>Arduino hardware lab</small></h1>
+  <div class="stats">
+    <div class="stat"><b id="hjob">Work orders</b><small id="hsub">Pick a job</small></div>
+    <div class="stat"><b id="hstar">0 / 21</b><small>stars</small></div>
+    <button id="home" type="button">All jobs</button>
+  </div>
+</header>
+<main id="main">
+  <section class="bw" aria-label="UNO Q board">
+    <div class="flip" role="group" aria-label="Board side"><button id="sideF" type="button" aria-pressed="true">Front</button><button id="sideB" type="button" aria-pressed="false">Back</button></div>
+    <div id="board"></div>
+    <p id="cap"><b>Tap any part of the board</b>Chips, LEDs, connectors and every header pin explain themselves.</p>
+    <p class="note">Front traced from the photo in Arduino’s datasheet, back from a photo of the underside. Tiny parts are left out.</p>
+  </section>
+  <section id="panel" aria-live="polite"></section>
+</main>
+<footer>Facts come from Arduino's UNO Q datasheet (ABX00162 / ABX00173) and <a href="https://docs.arduino.cc/hardware/uno-q/">docs.arduino.cc/hardware/uno-q</a>. Bridge code follows the Arduino_RouterBridge and arduino.app_utils examples.</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const KEY='unoq-bench-v1';
+let save={done:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.done)save=s}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+/* ---------- board ---------- */
+// Layout traced from the top-view photo in Arduino's UNO Q datasheet; coordinates are that photo's pixels.
+const TOP=['D21','D20','AREF','GND1','D13','D12','D11','D10','D9','D8','D7','D6','D5','D4','D3','D2','D1','D0'];
+const BOT=['BOOT','IOREF','RESET','3V3','5V','GND2','GND3','VIN','A0','A1','A2','A3','A4','A5'];
+const PX={QWIIC:[1340,681]};
+TOP.forEach((p,i)=>PX[p]=[i<10?690+i*36:1082+(i-10)*35,158]);
+BOT.forEach((p,i)=>PX[p]=[i<8?820+i*36:1140+(i-8)*36,851]);
+const LAB={D0:'RX 0',D1:'TX 1',D3:'~3',D5:'~5',D6:'~6',D9:'~9',D10:'~10',D11:'~11',GND1:'GND',GND2:'GND',GND3:'GND',D20:'SDA',D21:'SCL'};
+const lab=p=>LAB[p]||p.replace(/^D(\d+)$/,'$1');
+const pname=p=>({QWIIC:'Qwiic',D20:'SDA (D20)',D21:'SCL (D21)',GND1:'GND',GND2:'GND',GND3:'GND'})[p]||p;
+const PI={D0:'D0 · USART1 RX. 3.3 V logic, 5 V-tolerant as an input.',D1:'D1 · USART1 TX. Drives 3.3 V.',D2:'D2 · general I/O. 3.3 V logic, 5 V-tolerant as an input.',D3:'~D3 · PWM. A TT pad rated to 3.6 V: never 5 V, in any mode.',D4:'D4 · FDCAN1 TX for CAN bus.',D5:'~D5 · PWM, and FDCAN1 RX.',D6:'~D6 · PWM.',D7:'D7 · general I/O.',D8:'D8 · general I/O.',D9:'~D9 · PWM.',D10:'~D10 · PWM, and SPI2 chip select (SS).',D11:'~D11 · PWM, and SPI2 MOSI.',D12:'D12 · SPI2 MISO.',D13:'D13 · SPI2 SCK.',GND1:'Ground.',AREF:'AREF · analog reference. Not a GPIO.',D20:'SDA (D20) · I2C2 data.',D21:'SCL (D21) · I2C2 clock.',BOOT:'BOOT · MCU boot strap pin.',IOREF:'IOREF · mirrors the 3.3 V rail for shields. Output only: never feed power in.',RESET:'RESET · resets the MCU.','3V3':'3V3 · 3.3 V output.','5V':'5V · the 5 V system rail (5V_SYS). Power out, or a regulated 5 V in.',GND2:'Ground.',GND3:'Ground.',VIN:'VIN · 7–24 V power input.',A0:'A0 · ADC input and DAC0. Never 5 V-tolerant: about 3.6 V absolute max.',A1:'A1 · ADC input and DAC1. Never 5 V-tolerant.',A2:'A2 · ADC input, op-amp 2 +. Not 5 V-tolerant in analog mode.',A3:'A3 · ADC input, op-amp 2 −. Not 5 V-tolerant in analog mode.',A4:'A4 · ADC input, I2C3 SDA. Not 5 V-tolerant in analog mode.',A5:'A5 · ADC input, I2C3 SCL. Not 5 V-tolerant in analog mode.',QWIIC:'Qwiic · a 3.3 V I²C bus (I2C4) for Qwiic and Modulino parts.'};
+const POWERP=['GND1','GND2','GND3','AREF','BOOT','IOREF','RESET','3V3','5V','VIN'];
+const PARTS={qrb:['QRB2210 · the MPU','Qualcomm Dragonwing. 4× Arm Cortex-A53 at 2.0 GHz with an Adreno 702 GPU. Runs Debian Linux and your Python, booting from 16 or 32 GB of eMMC. Its own I/O is 1.8 V.'],
+stm:['STM32U585 · the MCU','On the back of the board, right behind the LED matrix it drives. Arm Cortex-M33 up to 160 MHz, 2 MB flash, 786 kB SRAM. Runs your sketch on Arduino Core over Zephyr, and owns the 3.3 V headers, ADC, PWM, CAN and the LED matrix.'],
+ram:['LPDDR4X memory','2 GB or 4 GB depending on the model. The 4 GB model is recommended for desktop (SBC) use.'],
+pmic:['PM4125 power chip','Qualcomm’s power-management chip. It runs from the 5 V rail and makes the 1.8 V rail for the Linux side.'],
+anx:['ANX7625 video bridge','Turns the MPU’s MIPI-DSI video into DisplayPort on the USB-C port.'],
+wifi:['Wi-Fi and Bluetooth','WCBN3536A module: dual-band Wi-Fi 5 and Bluetooth 5.1, attached to the Linux side.'],
+usb:['USB-C port','USB 3.1 with role switching, DisplayPort Alt-Mode video out, and 5 V / 3 A power in.'],
+btn:['Power button','Hold it 5 seconds or more to reboot Linux. It does not cut power.'],
+on:['ON LED','Green power LED, lit whenever the 3.3 V rail is up.'],
+jctl:['JCTL header','1.8 V control pins: the Linux shell serial console, USB boot, PMIC reset and VBUS disable.'],
+mx:['LED matrix','8 × 13 blue LEDs, 104 pixels, driven by the MCU. It shows the boot logo for about 20–30 s while Linux starts.'],
+l1:['RGB LED 1','Driven by Linux, under /sys/class/leds/. Active-low.'],
+l2:['RGB LED 2','Driven by Linux. By default it shows status: red for panic, green for Wi-Fi, blue for Bluetooth.'],
+l3:['RGB LED 3','Driven by the MCU: LED3_R, LED3_G, LED3_B. Active-low.'],
+l4:['RGB LED 4','Driven by the MCU: LED4_R, LED4_G, LED4_B. Active-low.'],
+emmc:['eMMC storage','16 or 32 GB that holds Debian Linux and your files. It sits on the back, next to the STM32U585.'],
+jmisc:['JMISC connector','A 60-pin connector on the back for carrier boards. It mixes 1.8 V Linux-side GPIO and audio with 3.3 V MCU signals and power rails, so check voltages before connecting anything.'],
+jmedia:['JMEDIA connector','A 60-pin connector on the back with the MIPI-CSI camera and MIPI-DSI display lanes (1.8 V), plus VIN and 3.3 V.'],
+qrbb:['Behind the QRB2210','This dense patch sits right behind the Linux processor on the front side.'],
+spi:['JSPI header','SPI on its own pins (MISO, MOSI, SCK), plus MCU reset, 5 V and ground.']};
+
+const pinG=p=>{const[x,y]=PX[p],top=y<500;return `<g class="pin" data-pin="${p}" tabindex="0" role="button" aria-label="${esc(PI[p])}"><rect x="${x-17}" y="${y-19}" width="34" height="38" fill="transparent"/><rect x="${x-10}" y="${y-10}" width="20" height="20" rx="2" class="pd"/><text class="pl" transform="translate(${x+6},${top?y-30:y+30}) rotate(-90)" text-anchor="${top?'start':'end'}">${lab(p)}</text></g>`};
+const led=(n,y)=>`<g class="part" data-part="l${n}"><rect x="1300" y="${y-13}" width="66" height="26" fill="transparent"/><circle id="H${n}" cx="1342" cy="${y}" r="20" fill="#fff" opacity="0"/><rect class="hl" x="1331" y="${y-7}" width="22" height="14" rx="2" fill="#e4e8ee" stroke="#8a96a8"/><circle id="L${n}" cx="1342" cy="${y}" r="4.5" fill="#f4f6f8"/><text class="silk" x="1320" y="${y+5}" text-anchor="middle">${n}</text></g>`;
+const hole=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="var(--bg)" stroke="#3a5584" stroke-width="5"/>`;
+const pad=(x,y)=>`<circle cx="${x}" cy="${y}" r="13" fill="#d9b45c" stroke="#8a6a24" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="#14284a"/>`;
+let mx='';for(let r=0;r<8;r++)for(let c=0;c<13;c++)mx+=`<rect id="m${r*13+c}" x="${872+c*30.5}" y="${600+r*29.5}" width="17" height="11" rx="2" class="mo"/>`;
+// Back side, traced from a photo of the underside. Drawn in its own coordinates, which are the front's mirrored: x_back = 1417 - x_front, y_back = y_front - 103.
+const BX=p=>[1417-PX[p][0],PX[p][1]-103];
+const bpin=p=>{const[x,y]=BX(p),top=y<400;return `<g class="pin" data-pin="${p}" tabindex="0" role="button" aria-label="${esc(PI[p])} Seen from the back."><rect x="${x-17}" y="${y-19}" width="34" height="38" fill="transparent"/><circle cx="${x}" cy="${y}" r="10" class="pd"/><text class="pl" transform="translate(${x+6},${top?y-30:y+30}) rotate(-90)" text-anchor="${top?'start':'end'}">${lab(p)}</text></g>`};
+const conn=(id,x0,label,lx,ly)=>{let s='';for(let r=0;r<30;r++)for(const dx of [20,62])s+=`<rect x="${x0+dx-7}" y="${131+r*18.5}" width="14" height="9" rx="1" fill="#c9a24f"/>`;return `<g class="part" data-part="${id}"><rect class="hl" x="${x0}" y="120" width="84" height="565" rx="4" fill="#1d1f22" stroke="#3a3f45" stroke-width="2"/>${s}<text class="silk" x="${x0+20}" y="112" text-anchor="middle">1</text><text class="silk" x="${x0+62}" y="112" text-anchor="middle">2</text><text class="silk" x="${x0+20}" y="706" text-anchor="middle">59</text><text class="silk" x="${x0+62}" y="706" text-anchor="middle">60</text><text class="silk" transform="translate(${lx},${ly}) rotate(90)" text-anchor="middle">${label}</text></g>`};
+let via='';for(let r=0;r<9;r++)for(let c=0;c<11;c++)via+=`<rect x="${442+c*11}" y="${296+r*12.5}" width="6" height="6" fill="#9aa6b8" opacity=".7"/>`;
+const smalls=[[455,120,45,40],[425,185,45,40],[485,195,35,45],[620,130,40,35],[700,180,35,25],[455,515,55,45],[540,525,35,35],[590,570,40,45],[480,595,40,30],[545,635,45,35],[650,730,70,30]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#2c3035"/>`).join('');
+const BACK=`<g id="back" transform="translate(405,103)" style="display:none">
+<path transform="translate(16,22)" d="M972,32 H77 Q69,32 69,40 V197 L25,239 V719 L67,759 V769 Q67,777 75,777 H972 Q987,777 987,762 V47 Q987,32 972,32 Z" fill="#08223e25"/>
+<path d="M972,32 H77 Q69,32 69,40 V197 L25,239 V719 L67,759 V769 Q67,777 75,777 H972 Q987,777 987,762 V47 Q987,32 972,32 Z" fill="url(#laminate)" stroke="#335c89" stroke-width="4"/>
+${hole(777,59,15)}${hole(57,273,16)}${hole(795,733,16)}${pad(955,153)}${pad(111,687)}${pad(855,743)}
+${conn('jmisc',125,'JMISC 1.8 V',95,540)}${conn('jmedia',780,'JMEDIA 1.8 V',915,400)}
+<g class="part" data-part="usb"><rect class="hl" x="880" y="178" width="96" height="22" rx="11" fill="#c3c9ce" stroke="#8e959c"/><rect x="880" y="288" width="96" height="22" rx="11" fill="#c3c9ce" stroke="#8e959c"/></g>
+<g class="part" data-part="spi"><rect class="hl" x="42" y="334" width="72" height="98" rx="6" fill="#14284a" stroke="#2f4b7c"/>${[351,383,415].map(y=>[61,95].map(x=>`<circle cx="${x}" cy="${y}" r="9" fill="#0c0c0d" stroke="#c9a24f" stroke-width="3"/>`).join('')).join('')}</g>
+<rect x="520" y="95" width="90" height="92" rx="4" fill="#f1f3f5"/><rect x="532" y="107" width="22" height="22" fill="#14284a"/><rect x="576" y="107" width="22" height="22" fill="#14284a"/><rect x="532" y="153" width="22" height="22" fill="#14284a"/><rect x="566" y="140" width="12" height="12" fill="#14284a"/><rect x="584" y="160" width="12" height="12" fill="#14284a"/>
+<text x="650" y="292" text-anchor="middle" style="font:700 22px 'Chakra Petch',sans-serif;fill:#e8eef7">ARDUINO</text>
+<rect x="580" y="320" width="138" height="36" rx="3" fill="none" stroke="#e8eef7" stroke-width="3"/><text x="628" y="347" text-anchor="middle" style="font:700 24px 'Chakra Petch',sans-serif;fill:#e8eef7">UNO</text><rect x="676" y="320" width="42" height="36" fill="#e8eef7"/><text x="697" y="347" text-anchor="middle" style="font:700 24px 'Chakra Petch',sans-serif;fill:#14284a">Q</text>
+<rect x="578" y="380" width="144" height="145" rx="4" fill="none" stroke="#e8eef7" stroke-width="2"/><text class="silk" x="650" y="410" text-anchor="middle">Qualcomm</text><text class="silk" x="650" y="432" text-anchor="middle" style="font-size:19px">Dragonwing</text>
+${smalls}<rect x="690" y="615" width="32" height="90" rx="3" fill="#2a2c30" stroke="#4a4f55"/><rect x="735" y="615" width="32" height="90" rx="3" fill="#2a2c30" stroke="#4a4f55"/>
+<g class="part" data-part="qrbb"><rect class="hl" x="432" y="288" width="134" height="126" rx="4" fill="#1b3156"/>${via}</g>
+<g class="part" data-part="emmc"><rect class="hl" x="245" y="320" width="160" height="185" rx="4" fill="url(#silicon)" stroke="#555c64" stroke-width="2"/><text class="chip" x="325" y="405" text-anchor="middle">eMMC</text><text class="chip sm" x="325" y="428" text-anchor="middle">16 or 32 GB</text></g>
+<rect x="245" y="545" width="30" height="55" rx="4" fill="url(#metal)"/><rect x="245" y="606" width="45" height="44" rx="4" fill="url(#metal)"/>
+<line x1="499" y1="414" x2="392" y2="558" stroke="#7fe3ea" stroke-width="4" stroke-dasharray="8 8" opacity=".4"/>
+<g class="part" data-part="stm"><rect class="hl" x="318" y="558" width="104" height="108" rx="4" fill="#2c3035" stroke="#5a6168" stroke-width="2"/><text class="chip" x="370" y="606" text-anchor="middle" style="font-size:15px">STM32U585</text><text class="chip sm" x="370" y="628" text-anchor="middle">MCU · sketch</text></g>
+${TOP.map(bpin).join('')}${BOT.map(bpin).join('')}
+</g>`;
+$('#board').innerHTML=`<svg viewBox="402 40 1020 930" role="group" aria-label="Arduino UNO Q, front and back, traced from photos">
+<defs>
+<linearGradient id="laminate" x2=".8" y2="1"><stop stop-color="#275887"/><stop offset=".56" stop-color="#12365b"/><stop offset="1" stop-color="#081e3f"/></linearGradient>
+<linearGradient id="silicon" x2=".65" y2="1"><stop stop-color="#454f5e"/><stop offset="1" stop-color="#141e2b"/></linearGradient>
+<linearGradient id="metal" x2="1" y2=".2"><stop stop-color="#b5c6d1"/><stop offset=".35" stop-color="#f8fbfc"/><stop offset="1" stop-color="#98afc0"/></linearGradient></defs><g id="front">
+<path d="M461,157 H1360 Q1368,157 1368,165 V322 L1412,364 V844 L1370,884 V894 Q1370,902 1362,902 H461 Q446,902 446,887 V172 Q446,157 461,157 Z" fill="#08223e25"/>
+<path id="pcb" d="M445,135 H1340 Q1348,135 1348,143 V300 L1392,342 V822 L1350,862 V872 Q1350,880 1342,880 H445 Q430,880 430,865 V150 Q430,135 445,135 Z" fill="url(#laminate)" stroke="#335c89" stroke-width="4"/>
+${hole(640,162,15)}${hole(1360,376,16)}${hole(622,836,16)}${pad(462,256)}${pad(1306,790)}${pad(562,846)}
+<path d="M450,610 V860 M450,860 H500 M470,640 V840" fill="none" stroke="#21396a" stroke-width="10" stroke-linecap="round"/>
+<rect x="672" y="139" width="358" height="38" rx="3" fill="#1b1b1d"/><rect x="1064" y="139" width="281" height="38" rx="3" fill="#1b1b1d"/>
+<rect x="802" y="832" width="288" height="38" rx="3" fill="#1b1b1d"/><rect x="1122" y="832" width="216" height="38" rx="3" fill="#1b1b1d"/>
+<g class="part" data-part="btn"><rect class="hl" x="468" y="143" width="114" height="86" rx="6" fill="url(#metal)" stroke="#8e959c" stroke-width="2"/><rect x="474" y="149" width="14" height="14" fill="#9aa1a8"/><rect x="562" y="149" width="14" height="14" fill="#9aa1a8"/><rect x="474" y="209" width="14" height="14" fill="#9aa1a8"/><rect x="562" y="209" width="14" height="14" fill="#9aa1a8"/><circle cx="525" cy="186" r="25" fill="#f2f3f4" stroke="#b5bbc1" stroke-width="2"/><text class="silk" x="520" y="254" text-anchor="middle">POWER</text></g>
+<g class="part" data-part="usb"><rect class="hl" x="424" y="284" width="118" height="132" rx="16" fill="#b9c0c7" stroke="#7d858d" stroke-width="3"/><rect x="436" y="300" width="94" height="100" rx="12" fill="#d2d7dc"/><rect x="446" y="328" width="72" height="44" rx="20" fill="#3a3f45"/><rect x="460" y="343" width="44" height="14" rx="5" fill="#8b939b"/><text class="silk" x="556" y="356">USB-C</text></g>
+<g class="part" data-part="on"><rect class="hl" x="452" y="426" width="22" height="14" rx="2" fill="#9be7a0" stroke="#4c9a52"/><text class="silk" x="486" y="440">ON</text></g>
+<g class="part" data-part="jctl"><rect class="hl" x="600" y="196" width="180" height="118" rx="6" fill="#3d4045"/>${[0,1].map(r=>[0,1,2,3,4].map(c=>`<rect x="${606+c*36}" y="${203+r*80}" width="22" height="22" rx="2" fill="#c9a24f" stroke="#7a5c1e"/>`).join('')).join('')}<text class="silk" x="636" y="336" text-anchor="middle">JCTL</text></g>
+<g class="part" data-part="anx"><rect class="hl" x="628" y="352" width="50" height="46" rx="3" fill="#2c3035" stroke="#454b52"/></g>
+<rect x="618" y="434" width="40" height="48" rx="4" fill="#eef0f2" stroke="#9aa1a8"/>
+<g aria-hidden="true"><rect x="686" y="556" width="128" height="38" rx="3" fill="none" stroke="#e8eef7" stroke-width="3"/><text x="728" y="585" text-anchor="middle" style="font:700 26px 'Chakra Petch',sans-serif;fill:#e8eef7">UNO</text><rect x="772" y="556" width="42" height="38" fill="#e8eef7"/><text x="793" y="585" text-anchor="middle" style="font:700 26px 'Chakra Petch',sans-serif;fill:#14284a">Q</text></g>
+<g class="part" data-part="ram"><rect class="hl" x="810" y="222" width="198" height="143" rx="4" fill="url(#silicon)" stroke="#555c64" stroke-width="2"/><text class="chip" x="909" y="290" text-anchor="middle">LPDDR4X</text><text class="chip sm" x="909" y="312" text-anchor="middle">RAM</text></g>
+<g class="part" data-part="qrb"><rect class="hl" x="826" y="376" width="170" height="172" rx="4" fill="#3f444b" stroke="#5a6168" stroke-width="2"/><text class="chip" x="911" y="458" text-anchor="middle">QRB2210</text><text class="chip sm" x="911" y="480" text-anchor="middle">MPU · Linux</text></g>
+<g class="part" data-part="pmic"><rect class="hl" x="1120" y="292" width="86" height="108" rx="3" fill="#2c3035" stroke="#454b52"/><text class="chip sm" x="1163" y="352" text-anchor="middle">PM4125</text></g>
+<rect x="1204" y="245" width="32" height="36" rx="3" fill="#2c3035"/>
+<g class="part" data-part="wifi"><rect class="hl" x="505" y="575" width="166" height="226" rx="5" fill="#3f8a3a" stroke="#2c6a2a" stroke-width="2"/><rect x="532" y="584" width="132" height="210" rx="4" fill="#d3d8dc" stroke="#a5acb2" stroke-width="2"/><text x="598" y="680" text-anchor="middle" style="font:700 17px 'IBM Plex Sans',sans-serif;fill:#2b3035">Wi-Fi 5</text><text x="598" y="704" text-anchor="middle" style="font:600 16px 'IBM Plex Sans',sans-serif;fill:#2b3035">BT 5.1</text></g>
+<rect x="762" y="638" width="74" height="86" rx="5" fill="#c3c8ce" stroke="#8e959c" stroke-width="2"/><circle cx="799" cy="681" r="20" fill="#dfe3e7"/>
+<rect x="765" y="742" width="66" height="50" rx="3" fill="#2c3035" stroke="#454b52"/>
+<g class="part" data-part="mx"><rect class="hl" x="860" y="588" width="404" height="244" rx="6" fill="#102142"/>${mx}</g>
+<text class="silk" transform="translate(1300,238) rotate(-90)" text-anchor="middle">STM</text><text class="silk" transform="translate(1300,288) rotate(-90)" text-anchor="middle">QRB</text>
+${led(4,208)}${led(3,234)}${led(2,262)}${led(1,289)}
+<g class="part" data-part="spi"><rect class="hl" x="1305" y="436" width="68" height="102" rx="4" fill="#3d4045"/>${[0,1,2].map(r=>[1322,1356].map(x=>`<rect x="${x-9}" y="${445+r*32}" width="18" height="18" rx="2" fill="#c9a24f" stroke="#7a5c1e"/>`).join('')).join('')}<text class="silk" x="1339" y="428" text-anchor="middle">JSPI</text></g>
+<g class="pin" data-pin="QWIIC" data-part="qwiic" tabindex="0" role="button" aria-label="Qwiic connector"><rect class="q" x="1290" y="640" width="98" height="82" rx="6" fill="#f1f1ee" stroke="#9a9a92" stroke-width="2"/><rect x="1300" y="654" width="40" height="54" rx="3" fill="#d8d8d2"/>${[0,1,2,3].map(i=>`<rect x="1348" y="${652+i*15}" width="22" height="7" fill="#c9a24f"/>`).join('')}<text class="silk" x="1340" y="630" text-anchor="middle">QWIIC</text></g>
+${TOP.map(pinG).join('')}${BOT.map(pinG).join('')}
+</g>
+${BACK}
+<circle id="pk" cx="902" cy="453" r="14" fill="#7fe3ea" stroke="#fff" stroke-width="3" opacity="0"/>
+<g id="fx"></g>
+</svg>`;
+const svg=$('#board svg');
+svg.querySelectorAll('.part[data-part]').forEach(el=>{
+ el.setAttribute('tabindex','0');el.setAttribute('role','button');el.setAttribute('aria-label',PARTS[el.dataset.part][0])
+});
+svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const q=e.target.closest('[data-part]');if(q&&!e.target.closest('[data-pin]')){e.preventDefault();info(...PARTS[q.dataset.part])}}});
+$('#cap').setAttribute('aria-live','polite');
+let onPin=null;
+const info=(t,x)=>{$('#cap').innerHTML=`<b>${esc(t)}</b>${esc(x)}`};
+const tapPin=p=>{if(onPin)onPin(p);else info(p==='QWIIC'?'Qwiic connector':pname(p)+' pin',PI[p])};
+svg.addEventListener('click',e=>{const p=e.target.closest('[data-pin]');if(p)return tapPin(p.dataset.pin);const q=e.target.closest('[data-part]');if(q)info(...PARTS[q.dataset.part])});
+svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const p=e.target.closest('[data-pin]');if(p){e.preventDefault();tapPin(p.dataset.pin)}}});
+const setLed=(n,on)=>{const[r,g,b]=on;const lit=r||g||b;const c=lit?`rgb(${r?255:30},${g?235:30},${b?255:40})`:'#f4f6f6';$('#L'+n).setAttribute('fill',c);const h=$('#H'+n);h.setAttribute('fill',c);h.setAttribute('opacity',lit?.45:0)};
+const setMx=a=>{for(let i=0;i<104;i++)$('#m'+i).classList.toggle('on',!!a[i])};
+let side='front';
+const setSide=s=>{side=s;$('#front').style.display=s==='front'?'':'none';$('#back').style.display=s==='back'?'':'none';$('#sideF').setAttribute('aria-pressed',s==='front');$('#sideB').setAttribute('aria-pressed',s==='back')};
+$('#sideF').addEventListener('click',()=>{setSide('front');info('Front of the board','Select a pin or component to inspect it.')});
+$('#sideB').addEventListener('click',()=>{setSide('back');info('Back of the board','Flipped over, so the header pins run in mirror order. The STM32U585, the eMMC and the two 60-pin carrier connectors live on this side.')});
+const markPin=(p,c)=>svg.querySelectorAll(`[data-pin="${p}"]`).forEach(e=>e.classList.add(c));
+const clearBoard=()=>{svg.querySelectorAll('.good,.bad,.hot').forEach(e=>e.classList.remove('good','bad','hot'));[1,2,3,4].forEach(n=>setLed(n,[0,0,0]));setMx([]);$('#fx').innerHTML='';$('#pk').setAttribute('opacity',0)};
+const glow=k=>{svg.querySelectorAll('.hot').forEach(e=>e.classList.remove('hot'));if(PX[k]){markPin(k,'hot');markPin(k,'good');info(pname(k)+' pin',PI[k]);return}const el=svg.querySelector(`[data-part="${k}"]`);if(!el)return;el.classList.add('hot');setSide(el.closest('#back')?'back':'front');info(...PARTS[k])};
+const smoke=p=>{const[x,y]=side==='back'&&p!=='QWIIC'?[1822-PX[p][0],PX[p][1]]:PX[p];$('#fx').insertAdjacentHTML('beforeend',`<g class="smoke">${[0,1,2].map(i=>`<circle cx="${x+(i-1)*10}" cy="${y-8}" r="15"/>`).join('')}</g>`);setTimeout(()=>{const s=$('#fx .smoke');s&&s.remove()},2400)};
+const A=[902,453],B=[775,715];
+const packet=async(from,to,tok)=>{const pk=$('#pk');pk.setAttribute('opacity',1);const n=RM?1:28;for(let i=0;i<=n;i++){if(tok!==runTok)return;const t=i/n;pk.setAttribute('cx',from[0]+(to[0]-from[0])*t);pk.setAttribute('cy',from[1]+(to[1]-from[1])*t);await sleep(RM?300:22)}pk.setAttribute('opacity',0)};
+
+/* ---------- shell ---------- */
+const panel=$('#panel');
+let act=null,cur=null,runTok=0;
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act)act(b.dataset.a,b)});
+const show=h=>{panel.innerHTML=h};
+const stars=n=>n?'★'.repeat(n)+'☆'.repeat(3-n):'☆☆☆';
+const total=()=>Object.values(save.done).reduce((a,b)=>a+b,0);
+const head=()=>{$('#hstar').textContent=`${total()} / 21`;if(cur){$('#hjob').textContent=`Job ${cur.i+1} · ${cur.L.name}`;$('#hsub').textContent=cur.m?`${cur.m} slip${cur.m>1?'s':''} so far`:'No slips yet'}else{$('#hjob').textContent='Work orders';$('#hsub').textContent='Pick a job'}};
+const slip=()=>{cur.m++;head()};
+const codeBox=(name,src,v)=>`<p class="file">${name}</p><pre class="code">${esc(src).replace(/\{(\w)\}/g,(m,k)=>`<button class="blank" data-a="cyc" data-k="${k}" type="button">${esc(v[k])}</button>`)}</pre>`;
+const cyc=(v,O,k)=>{const o=O[k];v[k]=o[(o.indexOf(v[k])+1)%o.length]};
+const fbox=f=>f?`<div class="fb ${f.ok?'ok':'bad'}"><b>${esc(f.h)}</b>${esc(f.t)}</div>`:'';
+
+/* multiple-choice runner used by several jobs */
+const quiz=(Q,label,done)=>{let k=0,pick=null;
+  const draw=()=>{const q=Q[k];show(`<p class="step">${label} ${k+1} of ${Q.length}</p><h3 class="task">${esc(q.t)}</h3><div class="opts">${q.o.map((o,i)=>`<button class="opt${pick===null?'':i===pick?(o[1]?' ok':' bad'):o[1]&&q.got?' ok':''}" data-a="opt" data-i="${i}" type="button" ${q.got?'disabled':''}>${esc(o[0])}</button>`).join('')}</div>${pick!==null?fbox({ok:q.o[pick][1],h:q.o[pick][1]?'Right.':'Not quite — try another.',t:q.o[pick][2]}):''}${q.got?`<div class="row"><button class="btn" data-a="next" type="button">${k+1<Q.length?'Next':'Continue'}</button></div>`:''}`)};
+  act=(a,b)=>{const q=Q[k];if(a==='opt'){pick=+b.dataset.i;const o=q.o[pick];if(o[3])glow(o[3]);if(o[4])smoke(o[3]);if(o[1])q.got=1;else slip();draw()}if(a==='next'){k++;pick=null;if(k<Q.length)draw();else done()}};
+  Q.forEach(q=>q.got=0);draw()};
+
+/* ---------- job data ---------- */
+const BRAINS=[
+ ['Blink an LED with exact 1 ms timing','mcu','Tight, repeatable timing is the MCU’s job: the STM32U585 runs your sketch on Zephyr, with no desktop OS in the way.'],
+ ['Serve a web dashboard to your phone','mpu','Web servers run on Linux. App Lab even has Bricks for a ready-made web UI.'],
+ ['Spot cats in a USB-camera feed','mpu','AI vision needs the QRB2210’s four Cortex-A53 cores, GPU and Linux. Bricks package such models.'],
+ ['Read a potentiometer on A0','mcu','The STM32U585 owns the ADC and every 3.3 V header pin.'],
+ ['Send servo pulses out of ~D9','mcu','PWM comes from the MCU’s hardware timers.'],
+ ['Fetch tomorrow’s weather over Wi-Fi','mpu','The Wi-Fi module is wired to the QRB2210, so networking happens in Linux.'],
+ ['Scroll a word across the 8 × 13 LED matrix','mcu','The LED matrix is driven by the STM32U585.'],
+ ['Show a desktop on a monitor through USB-C','mpu','Video starts at the QRB2210 and leaves the USB-C port as DisplayPort Alt-Mode.'],
+ ['Turn RGB LED 1 purple from /sys/class/leds','mpu','RGB LEDs 1 and 2 are wired to the QRB2210 and appear under /sys/class/leds/.'],
+ ['Listen to a CAN bus on D4 and D5','mcu','The CAN controller (FDCAN1) lives in the STM32U585.'],
+ ['Keep a SQLite log file on the eMMC','mpu','Files, databases and the 16 or 32 GB eMMC belong to Linux.'],
+ ['Count encoder pulses without missing one','mcu','Fast pin events are real-time work: give them to the MCU.']];
+const BLINK=`void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED_BUILTIN, {A});  // LED on
+  delay({B});
+  digitalWrite(LED_BUILTIN, {C});  // LED off
+  delay({D});
+}`;
+const MIX=`void loop() {
+  digitalWrite(LED3_R, {R});
+  digitalWrite(LED3_G, {G});
+  digitalWrite(LED3_B, {B});
+}`;
+const COLS=[['yellow','#ffe600',[1,1,0]],['cyan','#22e4f0',[0,1,1]],['white','#ffffff',[1,1,1]]];
+const DIG=['D0','D1','D2','D4','D5','D6','D7','D8','D9','D10','D11','D12','D13','D20','D21'];
+const AN=['A0','A1','A2','A3','A4','A5'];
+const anSmoke={A0:'Smoke! A0 is never 5 V-tolerant. Its absolute max is about 3.6 V.',A1:'Smoke! A1 is never 5 V-tolerant. Its absolute max is about 3.6 V.'};
+const anRisk=Object.fromEntries(['A2','A3','A4','A5'].map(p=>[p,`Risky. ${p} loses its 5 V tolerance whenever it is set to analog mode. A plain digital pin is the safe choice.`]));
+const PINQ=[
+ {t:'Fade a desk-lamp LED up and down smoothly.',ok:['D3','D5','D6','D9','D10','D11'],why:'Pins with a ~ have hardware PWM: ~3, ~5, ~6, ~9, ~10 and ~11.',no:'That pin has no PWM. Look for the ~ marks.'},
+ {t:'Read a potentiometer wired between 3V3 and GND.',ok:AN,why:'A0–A5 are ADC inputs measured against VREF+, about 3.3 V. Keep them between 0 V and 3.3 V.',no:'That pin cannot measure a voltage. You need an analog input.'},
+ {t:'Plug in a Modulino sensor with a 4-wire Qwiic cable.',ok:['QWIIC'],why:'The Qwiic connector is its own 3.3 V I²C bus (I2C4), made for Qwiic and Modulino parts.',no:'No cable plugs in there. Find the small white 4-pin connector.'},
+ {t:'A GPS module sends serial data out of its TX wire. Which board pin receives it?',ok:['D0'],why:'D0 is USART1 RX and D1 is USART1 TX. TX always goes to RX.',no:'Look for the board’s UART receive pin.',bad:{D1:'D1 is the board’s TX. Two transmitters would just talk over each other.'}},
+ {t:'A 5 V doorbell circuit gives a 5 V on/off signal. Pick a safe digital input.',ok:DIG,why:'Most digital pins are FT pads: 5 V-tolerant as inputs, even though they only drive 3.3 V out. ~D3 is the exception.',no:'Pick a digital pin.',danger:{D3:'Smoke! ~D3 is a TT pad rated to 3.6 V. It is the one digital pin that is never 5 V-tolerant.',...anSmoke},bad:anRisk},
+ {t:'Your CAN-bus transceiver needs the board’s CAN TX line.',ok:['D4'],why:'D4 is FDCAN1 TX and ~D5 is FDCAN1 RX. The STM32U585 has the CAN controller; the transceiver chip is yours to add.',no:'Not that one.',bad:{D5:'~D5 is CAN RX. You want transmit.'}},
+ {t:'An SPI display needs a chip-select line. Use the header’s default SS.',ok:['D10'],why:'~D10 is SPI2 SS, with MOSI on ~D11, MISO on D12 and SCK on D13.',no:'Not the SS pin. SPI lives on 10 to 13.'},
+ {t:'An old I²C sensor clips onto the header’s data line, not the Qwiic port.',ok:['D20'],why:'SDA (D20) is I2C2 data and SCL (D21) is I2C2 clock: a different I²C bus from the Qwiic one.',no:'Look at the left end of the top header, next to AREF.',bad:{D21:'SCL is the clock line. You want data.',QWIIC:'The job says not the Qwiic port.'}},
+ {t:'A 5 V analog sensor puts out 0–5 V. How do you hook it up?',choice:[['Wire it straight to A0',0,'Smoke! A0 is not 5 V-tolerant. Over about 3.6 V its protection diodes conduct, and the pin can die.','A0',1],['Through a 10 kΩ + 20 kΩ divider into A0',1,'5 V × 20 / 30 = 3.33 V: right at the top of the ADC range, and safe.','A0'],['Into the 5V pin',0,'The 5V pin is a power rail, not something you measure with.','5V']]}];
+const POWER=[
+ {t:'You are coding at your desk with App Lab on your laptop.',o:[['A USB-C data cable from the laptop',1,'PC-hosted mode needs a USB data link for first setup. After that, App Lab can also reach the board over the network.','usb'],['12 V into VIN, no USB at all',0,'That powers the board, but App Lab on a laptop needs a USB data link for first setup.','VIN'],['3.3 V into the IOREF pin',0,'IOREF only mirrors the 3.3 V rail for shields. Never feed power into it.','IOREF']]},
+ {t:'Your rover runs on a 12 V battery pack.',o:[['Battery to VIN and GND',1,'VIN takes 7–24 V, and a buck converter brings it down to the 5 V rail.','VIN'],['Battery to the 5V pin',0,'Smoke! 5V is the 5 V system rail. 12 V there would wreck the board.','5V',1],['Battery into the USB-C port',0,'USB-C power is 5 V only. The board asks USB-PD for just 5 V / 3 A.','usb']]},
+ {t:'All you have is an old 5 V / 1 A phone charger.',o:[['Fine, the board barely uses power',0,'Linux, Wi-Fi bursts and display start-up draw short peaks. A weak supply causes resets.','usb'],['Get a 5 V / 3 A supply and a good cable',1,'Arduino asks for 5 V at 3 A so short peaks don’t pull the voltage down.','usb']]},
+ {t:'A bench supply is set to a clean, regulated 5 V. Where can it go?',o:[['The 5V pin (5V_SYS)',1,'A regulated 5 V source can feed 5V_SYS on the analog header, JMISC or JSPI.','5V'],['VIN',0,'VIN needs at least 7 V. 5 V is below its range.','VIN'],['AREF',0,'AREF is the analog reference, not a power input.','AREF']]},
+ {t:'You want to use the board as a small desktop computer with a monitor, keyboard and mouse.',o:[['A USB-C hub that has its own power input',1,'One USB-C port carries DisplayPort video, USB and power at once. The 4 GB model is recommended for this.','usb'],['The board’s HDMI port',0,'There is no HDMI port. Video leaves through USB-C as DisplayPort Alt-Mode.','usb'],['Monitor wires on the digital header',0,'The headers are 3.3 V MCU pins, not video.','D13']]},
+ {t:'You just powered it on. When is it ready?',o:[['Instantly',0,'Linux has to boot first.','mx'],['After about 20–30 seconds, when the LED-matrix boot animation ends',1,'First boot takes about 20–30 s, and the matrix shows the boot logo meanwhile.','mx'],['After about 5 minutes',0,'Much faster than that: about 20–30 seconds.','mx']]},
+ {t:'You hold the power button for 5 seconds or more. What happens?',o:[['Linux reboots, but the board stays powered',1,'A long press reboots the Linux side (the MPU). It does not cut power.','btn'],['It wipes the eMMC',0,'No. A long press only reboots Linux.','btn'],['It re-uploads the last sketch',0,'No. App Lab handles uploads; a long press reboots Linux.','btn']]}];
+const BRIDGE=[
+ {h:'Web button → LED',t:'A web page on the Linux side should switch on the MCU’s LED.',dir:'down',
+  s:`#include "Arduino_RouterBridge.h"
+
+void set_led(bool on) {
+  digitalWrite(LED_BUILTIN, on ? LOW : HIGH);
+}
+
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+  Bridge.{a}();
+  Bridge.{b}("set_led", set_led);
+}
+
+void loop() {}`,
+  p:`from arduino.app_utils import *
+
+Bridge.{c}("{d}", True)
+
+App.run()`,
+  O:{a:['start','open','begin'],b:['call','notify','provide'],c:['provide','notify','call'],d:['setLed','led_on','set_led']},
+  ans:{a:'begin',b:'provide',c:'call',d:'set_led'},
+  hint:{a:'The sketch starts Bridge with Bridge.begin() in setup().',b:'The side that owns a function exposes it with provide().',c:'Python wants a function on the MCU to run: that is call().',d:'The name must match on both sides, character for character: "set_led".'}},
+ {h:'Doorbell → Linux',t:'The MCU tells Python a button was pressed. It doesn’t need an answer back.',dir:'up',
+  s:`void loop() {
+  // button on D2 to GND, INPUT_PULLUP
+  if (digitalRead(2) == LOW) {
+    Bridge.{a}("button_pressed");
+    delay(300);
+  }
+}`,
+  p:`def on_press():
+    print("Ding dong!")
+
+Bridge.{b}("button_pressed", on_press)
+
+App.run()`,
+  O:{a:['call','provide','notify'],b:['call','notify','provide']},ans:{a:'notify',b:'provide'},
+  hint:{a:'No answer needed, so send a one-way notify(). call() would sit and wait for a reply.',b:'Python owns on_press, so it provide()s it under that name.'}},
+ {h:'What time is it?',t:'The sketch asks Linux for the time and waits for the answer.',dir:'round',
+  s:`String t;
+
+void loop() {
+  Bridge.{a}("get_time").result(t);
+  // draw t on the LED matrix...
+  delay(60000);
+}`,
+  p:`import time
+
+def get_time():
+    return time.strftime("%H:%M")
+
+Bridge.{b}("get_time", get_time)
+
+App.run()`,
+  O:{a:['notify','provide','call'],b:['call','notify','provide']},ans:{a:'call',b:'provide'},
+  hint:{a:'The sketch needs the answer back, so it call()s and reads .result().',b:'Linux owns get_time, so Python provide()s it.'}}];
+const PAT=[['a heart',['.............','....XX.XX....','...XXXXXXX...','...XXXXXXX...','....XXXXX....','.....XXX.....','......X......','.............']],
+ ['a smiley',['....XXXXX....','...X.....X...','..X.X...X.X..','..X.......X..','..X.X...X.X..','..X..XXX..X..','...X.....X...','....XXXXX....']],
+ ['an up arrow',['......X......','.....XXX.....','....X.X.X....','...X..X..X...','......X......','......X......','......X......','......X......']]];
+const flat=p=>p.join('').split('').map(c=>c==='X');
+const STEPS=['Connect the board: a USB-C data cable, or just power it for SBC mode','Create a new App in App Lab','Add a Brick, such as a web UI','Write main.py for Linux and the sketch for the MCU','Press Run','Watch the Console tabs'];
+const CONSOLE=[
+ {t:'print() in main.py shows nothing. Which Console tab do you open?',o:[['Start-up',0,'Start-up has the launch logs. Python output goes elsewhere.'],['Main (Python)',1,'Python print() output appears in Main.'],['Sketch (Microcontroller)',0,'That tab shows the sketch’s serial output.']]},
+ {t:'The App won’t launch and you suspect the sketch didn’t compile. Where do you look?',o:[['Start-up',1,'Start-up holds the launch sequence, including MCU compilation. A compile error aborts the launch.'],['Main (Python)',0,'Python never started, so Main is empty.'],['Nowhere: App Lab hides errors',0,'It doesn’t. Check Start-up.']]},
+ {t:'What does the Run button actually do?',o:[['Builds the Linux part, flashes the MCU sketch, deploys the Bricks and starts everything',1,'One press handles both brains plus the Bricks. It can take up to a minute.'],['Only uploads the sketch',0,'It does both sides, plus Bricks.'],['Only restarts Python',0,'It also compiles and flashes the sketch.']]}];
+
+/* ---------- jobs ---------- */
+const LEVELS=[
+{id:'brains',name:'Two brains',blurb:'Sort jobs between the Linux chip and the microcontroller.',
+ learn:['The UNO Q has two brains on one board: a Qualcomm Dragonwing QRB2210 MPU and an STM32U585 MCU.','QRB2210: 4× Arm Cortex-A53 at 2.0 GHz with an Adreno 702 GPU, running Debian Linux. 2 or 4 GB LPDDR4X, 16 or 32 GB eMMC.','STM32U585: Arm Cortex-M33 up to 160 MHz, 2 MB flash, 786 kB SRAM, running your sketch on Arduino Core over Zephyr.','Rule of thumb: timing, pins, PWM, ADC, CAN and the LED matrix go to the MCU. Networking, video, AI, files and web go to Linux.'],
+ start(){const it=shuffle(BRAINS.slice()).slice(0,10);let k=0,f=null;
+  const draw=()=>{const t=it[k];show(`<p class="step">Task ${k+1} of ${it.length}</p><h3 class="task">${esc(t[0])}</h3>${f?fbox({ok:f.ok,h:f.ok?'Right brain.':'That’s the other brain’s job.',t:t[2]})+`<div class="row"><button class="btn" data-a="next" type="button">${k+1<it.length?'Next task':'Finish job'}</button></div>`:`<div class="two"><button class="opt big" data-a="pick" data-s="mpu" type="button"><b>MPU</b><span>QRB2210 · Debian Linux · Python</span></button><button class="opt big" data-a="pick" data-s="mcu" type="button"><b>MCU</b><span>STM32U585 · Zephyr · sketch</span></button></div>`}`)};
+  act=(a,b)=>{const t=it[k];if(a==='pick'){f={ok:b.dataset.s===t[1]};if(!f.ok)slip();glow(t[1]==='mpu'?'qrb':'stm');draw()}if(a==='next'){k++;f=null;k<it.length?draw():finish()}};draw()}},
+{id:'blink',name:'Backwards LEDs',blurb:'Blink and mix colours on LEDs that light up on LOW.',
+ learn:['The UNO Q’s RGB LEDs are active-low: writing LOW turns a colour on, and HIGH turns it off.','RGB LEDs 3 and 4 belong to the MCU (LED3_R/G/B, LED4_R/G/B). RGB LEDs 1 and 2 belong to Linux, under /sys/class/leds/.','RGB LED 2 shows system status by default: panic, Wi-Fi and Bluetooth.','delay() counts milliseconds: 1000 is one second.','Mixing: red + green = yellow, green + blue = cyan, all three = white.'],
+ start(){let ph=0,busy=false,f=null,ci=0;const v={A:'HIGH',B:'500',C:'HIGH',D:'500'},O={A:['HIGH','LOW'],B:['250','500','1000'],C:['HIGH','LOW'],D:['250','500','1000']};const w={R:'HIGH',G:'HIGH',B:'HIGH'},OW={R:['HIGH','LOW'],G:['HIGH','LOW'],B:['HIGH','LOW']};
+  const draw=()=>{if(!ph)show(`<p class="step">Part 1 of 2 · Blink</p><h3 class="task">Make the built-in LED blink: on for 1 second, off for 1 second.</h3><p>Tap the highlighted words to change them, then run it. LED_BUILTIN is the red channel of an MCU RGB LED, drawn here as LED 3.</p>${codeBox('sketch.ino',BLINK,v)}<div class="row"><button class="btn" data-a="run" type="button" ${busy?'disabled':''}>${busy?'Running…':'Run on the board'}</button></div>${fbox(f)}`);
+   else{const c=COLS[ci];show(`<p class="step">Part 2 of 2 · Colour ${ci+1} of 3</p><h3 class="task"><span class="swatch" style="background:${c[1]}"></span>A customer wants LED 3 to glow ${c[0]}.</h3><p>Each channel is still active-low.</p>${codeBox('sketch.ino',MIX,w)}<div class="row"><button class="btn" data-a="mix" type="button">Run on the board</button></div>${fbox(f)}`)}};
+  act=async(a,b)=>{if(a==='cyc'&&!busy){ph?cyc(w,OW,b.dataset.k):cyc(v,O,b.dataset.k);f=null;draw()}
+   if(a==='run'){busy=true;f=null;draw();const tok=runTok;for(let i=0;i<2;i++){setLed(3,[v.A==='LOW',0,0]);await sleep(+v.B);if(tok!==runTok)return;setLed(3,[v.C==='LOW',0,0]);await sleep(+v.D);if(tok!==runTok)return}setLed(3,[0,0,0]);busy=false;
+    if(v.A==='HIGH'&&v.C==='LOW'){slip();f={ok:0,h:'Upside down.',t:'It was dark when it should be lit. These LEDs are active-low: LOW turns them on, HIGH turns them off.'}}
+    else if(v.A===v.C){slip();f={ok:0,h:'It never changes.',t:v.A==='HIGH'?'Both writes say HIGH, and HIGH means off on this board, so the LED stays dark.':'Both writes say LOW, so the LED stays on the whole time.'}}
+    else if(v.B!=='1000'||v.D!=='1000'){slip();f={ok:0,h:'Right shape, wrong timing.',t:'delay() takes milliseconds. One second is 1000.'}}
+    else{f={ok:1,h:'Blinking.',t:'LOW lights it, HIGH darkens it, and 1000 ms is one second.'};ph=1;draw();f={ok:1,h:'Part 1 done.',t:'Now mix colours on LED 3.'}}draw()}
+   if(a==='mix'){const c=COLS[ci],on=['R','G','B'].map(k=>w[k]==='LOW');setLed(3,on);const ok=on.every((x,i)=>x===!!c[2][i]);
+    if(ok){if(ci<2){ci++;w.R=w.G=w.B='HIGH';f={ok:1,h:`That’s ${c[0]}.`,t:'Next colour.'};draw()}else finish()}
+    else{slip();f={ok:0,h:'Not that colour.',t:on.every(x=>!x)?'Everything is HIGH, so all three channels are off. Remember: LOW turns a channel on.':'Write LOW to each channel you want lit. '+c[0][0].toUpperCase()+c[0].slice(1)+' needs '+['red','green','blue'].filter((n,i)=>c[2][i]).join(' + ')+'.'};draw()}}};draw()}},
+{id:'pins',name:'Pin picker',blurb:'Wire sensors to the right header pins without letting out the smoke.',
+ learn:['Every header pin is 3.3 V logic. Outputs never drive 5 V.','Most digital pins are 5 V-tolerant as inputs. The exceptions: ~D3 never is, A0 and A1 never are, and A2–A5 lose it in analog mode.','PWM on ~3 ~5 ~6 ~9 ~10 ~11. UART: D0 RX, D1 TX. CAN: D4 TX, D5 RX. SPI: D10–D13. I²C: SDA/SCL (D20/D21).','Qwiic is a separate 3.3 V I²C bus for Modulino and Qwiic parts.','Bring 0–5 V signals down with a divider before an analog pin.'],
+ start(){let k=0,f=null,got=false;$('#main').classList.add('pinmode');
+  const draw=()=>{const q=PINQ[k];show(`<p class="step">Wiring job ${k+1} of ${PINQ.length}</p><h3 class="task">${esc(q.t)}</h3>${q.choice?`<div class="opts">${q.choice.map((o,i)=>`<button class="opt" data-a="ch" data-i="${i}" type="button" ${got?'disabled':''}>${esc(o[0])}</button>`).join('')}</div>`:got?'':`<p>Tap the pin on the board.</p><label class="alt" for="pinsel">Or pick it from a list <select id="pinsel"><option value="">Choose a pin…</option>${[...TOP,...BOT,'QWIIC'].map(p=>`<option value="${p}">${esc(pname(p))}</option>`).join('')}</select></label>`}${fbox(f)}${got?`<div class="row"><button class="btn" data-a="next" type="button">${k+1<PINQ.length?'Next part':'Finish job'}</button></div>`:''}`);$('#pinsel')?.addEventListener('change',e=>{if(e.target.value)onPin(e.target.value)})};
+  onPin=p=>{const q=PINQ[k];if(got||q.choice)return;svg.querySelectorAll('.bad').forEach(e=>e.classList.remove('bad'));
+   if(q.ok.includes(p)){got=true;markPin(p,'good');f={ok:1,h:`${pname(p)} works.`,t:q.why}}
+   else{slip();markPin(p,'bad');if(q.danger&&q.danger[p]){smoke(p);f={ok:0,h:'Magic smoke!',t:q.danger[p]}}else if(q.bad&&q.bad[p])f={ok:0,h:'Close, but no.',t:q.bad[p]};else if(POWERP.includes(p))f={ok:0,h:'That’s a power pin.',t:PI[p]+' Signals need a signal pin.'};else f={ok:0,h:'Try again.',t:q.no}}draw()};
+  act=(a,b)=>{const q=PINQ[k];if(a==='ch'){const o=q.choice[+b.dataset.i];glow(o[3]);if(o[4])smoke(o[3]);if(o[1])got=true;else slip();f={ok:o[1],h:o[1]?'Safe.':o[4]?'Magic smoke!':'No.',t:o[2]};draw()}
+   if(a==='next'){k++;f=null;got=false;svg.querySelectorAll('.good,.bad,.hot').forEach(e=>e.classList.remove('good','bad','hot'));k<PINQ.length?draw():finish()}};draw()}},
+{id:'power',name:'Power up',blurb:'Choose the right way to feed the board for each setup.',
+ learn:['Three ways in: USB-C (5 V, 3 A), VIN (7–24 V), or a regulated 5 V on the 5V pin.','USB-PD only asks for 5 V / 3 A. Use a supply and cable rated for that.','IOREF and 3V3 are outputs. Never back-feed them.','USB-C also carries DisplayPort video. For desktop use, add a powered USB-C hub; the 4 GB model is recommended.','Boot takes about 20–30 s. Holding the power button for 5 s or more reboots Linux.'],
+ start(){quiz(POWER,'Setup',finish)}},
+{id:'bridge',name:'Bridge calls',blurb:'Wire Python on Linux to a sketch on the MCU.',
+ learn:['Bridge is an RPC layer that links the Linux side and the MCU.','provide() publishes a function under a name. call() runs the other side’s function and waits for its result. notify() is one-way, with no reply.','Both sides must use the exact same name string.','The sketch starts Bridge with Bridge.begin(). Python imports it from arduino.app_utils and finishes with App.run().'],
+ start(){let k=0,f=null,busy=false,v={};const init=()=>{const s=BRIDGE[k];v={};for(const x in s.O)v[x]=s.O[x][0]};init();
+  const draw=()=>{const s=BRIDGE[k];show(`<p class="step">Bridge ${k+1} of ${BRIDGE.length} · ${esc(s.h)}</p><h3 class="task">${esc(s.t)}</h3>${codeBox('sketch/sketch.ino · MCU',s.s,v)}${codeBox('python/main.py · Linux',s.p,v)}<div class="row"><button class="btn" data-a="run" type="button" ${busy?'disabled':''}>Run the App</button></div>${fbox(f)}`)};
+  act=async(a,b)=>{const s=BRIDGE[k];if(a==='cyc'&&!busy){cyc(v,s.O,b.dataset.k);f=null;draw()}
+   if(a==='run'){const bad=Object.keys(s.ans).find(x=>v[x]!==s.ans[x]);if(bad){slip();f={ok:0,h:'The message got lost.',t:s.hint[bad]};draw();return}
+    busy=true;f=null;draw();setSide('back');info('Bridge at work','The message hops between the QRB2210 (its patch shows through on this side) and the STM32U585 on the back.');const tok=runTok;if(s.dir==='down')await packet(A,B,tok);if(s.dir==='up')await packet(B,A,tok);if(s.dir==='round'){await packet(B,A,tok);await packet(A,B,tok)}if(tok!==runTok)return;
+    if(k===0){setSide('front');setLed(3,[1,0,0])}busy=false;
+    if(k<BRIDGE.length-1){k++;init();f={ok:1,h:'Delivered.',t:'Next Bridge.'};draw()}else finish()}};draw()}},
+{id:'matrix',name:'Matrix painter',blurb:'Draw on the blue LED matrix, one pixel at a time.',
+ learn:['The matrix is 8 rows × 13 columns of blue LEDs: 104 pixels.','The STM32U585 drives it, so you draw on it from the sketch.','At power-on it shows the boot logo for about 20–30 seconds. Let that finish before you take it over.'],
+ start(){quiz([{t:'How many LEDs are in the UNO Q’s matrix?',o:[['64 (8 × 8)',0,'Count again: it is wider than it is tall.','mx'],['96 (8 × 12)',0,'One more column than that.','mx'],['104 (8 × 13)',1,'8 rows × 13 columns = 104 blue LEDs.','mx'],['128 (8 × 16)',0,'Fewer than that: 13 columns.','mx']]},{t:'Which chip draws on it?',o:[['The QRB2210, from Linux',0,'Not this time.','qrb'],['The STM32U585, from your sketch',1,'The matrix is wired to the MCU.','stm']]}],'Warm-up',paint);
+  function paint(){setSide('front');let k=0,f=null,cells=Array(104).fill(false),down=false,val=true;
+   const draw=()=>{const p=PAT[k],tg=flat(p[1]);show(`<p class="step">Picture ${k+1} of ${PAT.length}</p><h3 class="task">Light up ${p[0]}.</h3><p>Tap or drag across the outlined dots, then send it to the board.</p><div class="grid" id="grid">${cells.map((c,i)=>`<button class="cell${c?' on':''}${tg[i]?' gh':''}" data-c="${i}" type="button" aria-label="Row ${Math.floor(i/13)+1}, column ${i%13+1}${c?', lit':''}"></button>`).join('')}</div><p class="note">${cells.filter(Boolean).length} of 104 lit</p><div class="row"><button class="btn" data-a="send" type="button">Send to matrix</button><button class="ghost" data-a="clr" type="button">Clear</button></div>${fbox(f)}`);
+    const g=$('#grid');const set=el=>{const i=+el.dataset.c;if(cells[i]===val)return;cells[i]=val;el.classList.toggle('on',val);setMx(cells);panel.querySelector('.note').textContent=`${cells.filter(Boolean).length} of 104 lit`};
+    g.addEventListener('pointerdown',e=>{const c=e.target.closest('.cell');if(!c)return;e.preventDefault();down=true;val=!cells[+c.dataset.c];set(c)});
+    g.addEventListener('pointermove',e=>{if(!down)return;const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');if(c)set(c)});
+    g.addEventListener('keydown',e=>{const c=e.target.closest('.cell');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();val=!cells[+c.dataset.c];set(c)}});};
+   window.addEventListener('pointerup',()=>down=false);
+   act=a=>{const tg=flat(PAT[k][1]);if(a==='clr'){cells.fill(false);setMx(cells);f=null;draw()}
+    if(a==='send'){setMx(cells);const off=cells.reduce((n,c,i)=>n+(c!==tg[i]),0);if(off){slip();f={ok:0,h:`${off} pixel${off>1?'s':''} off.`,t:'Light exactly the outlined dots: nothing more, nothing less.'};draw()}
+     else if(k<PAT.length-1){k++;cells=Array(104).fill(false);f={ok:1,h:'Looks great on the board.',t:'Next picture.'};draw()}else finish()}};draw()}}},
+{id:'ship',name:'Ship an App',blurb:'Run a full App Lab app and read its console.',
+ learn:['An App is Python on Linux, plus a sketch on the MCU, plus optional Bricks.','Bricks are ready-made services such as AI models, a web UI or API clients. They run on Linux, and you import them in main.py.','Run builds the Linux side, flashes the MCU, deploys the Bricks and starts everything.','Console tabs: Start-up (launch and compile logs), Main (Python print()), Sketch (MCU serial output).','App Lab runs on your PC, or right on the board in single-board-computer mode.'],
+ start(){const order=shuffle(STEPS.map((s,i)=>i));let next=0,f=null;
+  const draw=()=>{show(`<p class="step">Part 1 of 2 · Order</p><h3 class="task">A plant-watering monitor is ready to deploy. Tap the steps in order.</h3><ol class="done-list">${STEPS.slice(0,next).map(s=>`<li>${esc(s)}</li>`).join('')}</ol><div class="seq">${order.filter(i=>i>=next).map(i=>`<button class="opt" data-a="st" data-i="${i}" type="button">${esc(STEPS[i])}</button>`).join('')}</div>${fbox(f)}`)};
+  act=(a,b)=>{if(a!=='st')return;const i=+b.dataset.i;if(i===next){next++;f=null;if(next===1)glow('usb');if(next===5)glow('stm');if(next===STEPS.length){f=null;quiz(CONSOLE,'Console question',finish);return}}else{slip();f={ok:0,h:'Not yet.',t:'Think about what has to exist before that step can happen.'}}draw()};draw()}}];
+
+/* ---------- flow ---------- */
+const menu=()=>{runTok++;onPin=null;cur=null;$('#main').classList.remove('pinmode');clearBoard();head();
+ const all=LEVELS.every(L=>save.done[L.id]);
+ show(`<h2>${all?'Bench certified':'Work orders'}</h2><p>${all?`All seven jobs done with ${total()} of 21 stars. Replay any job to raise its stars.`:'Choose any job. Earn up to three stars for accuracy.'}</p><div class="jobs">${LEVELS.map((L,i)=>`<button class="job" data-a="go" data-i="${i}" type="button"><span class="no">0${i+1}</span><b>${esc(L.name)}</b><span>${esc(L.blurb)}</span><span class="st" aria-label="${save.done[L.id]||0} stars">${stars(save.done[L.id])}</span></button>`).join('')}</div>${total()?'<div class="row"><button class="ghost" data-a="reset" type="button">Reset progress</button></div>':''}`);
+ act=(a,b)=>{if(a==='go')go(+b.dataset.i);if(a==='reset'){save={done:{}};persist();menu()}}};
+const go=i=>{runTok++;onPin=null;$('#main').classList.remove('pinmode');clearBoard();setSide('front');cur={i,L:LEVELS[i],m:0};head();LEVELS[i].start();panel.scrollIntoView({block:'nearest'})};
+function finish(){runTok++;onPin=null;$('#main').classList.remove('pinmode');const L=cur.L,n=cur.m===0?3:cur.m<=2?2:1;save.done[L.id]=Math.max(save.done[L.id]||0,n);persist();head();
+ const nx=LEVELS.findIndex((x,j)=>j>cur.i&&!save.done[x.id]);const nxt=nx>=0?nx:(cur.i+1<LEVELS.length?cur.i+1:-1);
+ show(`<p class="step">Job ${cur.i+1} complete</p><h2>${esc(L.name)}</h2><div class="stars" aria-label="${n} stars">${stars(n)}</div><p>${cur.m?`${cur.m} slip${cur.m>1?'s':''} on the way.`:'Not a single slip.'}</p><h3 style="font-size:22px;margin-top:14px">What you learned</h3><ul class="learn">${L.learn.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row">${nxt>=0?`<button class="btn" data-a="go" data-i="${nxt}" type="button">Next: ${esc(LEVELS[nxt].name)}</button>`:''}<button class="ghost" data-a="again" type="button">Replay</button><button class="ghost" data-a="menu" type="button">All jobs</button></div>`);
+ act=(a,b)=>{if(a==='go')go(+b.dataset.i);if(a==='again')go(cur.i);if(a==='menu')menu()}}
+$('#home').addEventListener('click',menu);
+window.claude?.hot?.snapshot?.(()=>save);
+const start=d=>{if(d&&d.done)save=d;menu()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

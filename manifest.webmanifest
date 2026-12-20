@@ -1,0 +1,16 @@
+{
+  "name": "UNO Q Workbench",
+  "short_name": "UNO Q Workbench",
+  "description": "Interactive browser game for learning the Arduino UNO Q dual-chip board - Linux vs MCU tasks, active-low LEDs, safe 3.3 V pins, power inputs, Bridge calls, 8x13 LED matrix, and App Lab.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1e1711",
+  "theme_color": "#1e1711",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    }
+  ]
+}
